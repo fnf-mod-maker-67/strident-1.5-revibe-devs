@@ -1,43 +1,41 @@
-# This is a basic workflow to help you get started with Actions
-
 name: Build
 
-
-# Controls when the action will run.
 on:
-  # Triggers the workflow on push or pull request events but only for the master branch
   push:
     branches: [ main, experimental ]
   pull_request:
     branches: [ main, experimental ]
-
-  # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
-# A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
-  # This workflow contains a single job called "build"
   buildLinux:
-    # The type of runner that the job will run on
     runs-on: ubuntu-latest
-
-    # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
-      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v4.1.7
 
       - uses: krdlab/setup-haxe@master
         with:
           haxe-version: 4.3.4
-      # Runs a set of commands using the runners shell
+
+      - name: Cache haxelib
+        id: cache-haxelib
+        uses: actions/cache@v4
+        with:
+          path: ~/haxelib
+          key: haxelib-linux-${{ hashFiles('setup/**', 'Project.xml') }}
+          restore-keys: |
+            haxelib-linux-
+
       - name: Install Haxelib
         run: |
           sudo apt-get install libvlc-dev
           sudo apt-get install libvlccore-dev
           haxelib setup ~/haxelib
-          haxelib install hxcpp > /dev/null --quiet
-          chmod +x ./setup/unix.sh
-          sh ./setup/unix.sh
+          if [ "${{ steps.cache-haxelib.outputs.cache-hit }}" != "true" ]; then
+            haxelib install hxcpp > /dev/null --quiet
+            chmod +x ./setup/unix.sh
+            sh ./setup/unix.sh
+          fi
       - name: Skip SScript setup mode
         run: echo 'oy9:showMacroty8:loopCosti25y10:includeAllfg' >> ~/settings.cocoa
       - name: Create Version Tag
@@ -49,22 +47,32 @@ jobs:
         with:
           name: linuxBuild
           path: 'export/release/linux/bin'
+
   buildWindows:
     runs-on: windows-latest
-
     steps:
-      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v4.1.7
 
       - uses: krdlab/setup-haxe@master
         with:
           haxe-version: 4.3.4
-      # Runs a set of commands using the runners shell
+
+      - name: Cache haxelib
+        id: cache-haxelib
+        uses: actions/cache@v4
+        with:
+          path: C:/haxelib
+          key: haxelib-windows-${{ hashFiles('setup/**', 'Project.xml') }}
+          restore-keys: |
+            haxelib-windows-
+
       - name: Install Haxelib
         run: |
           haxelib setup C:/haxelib
-          haxelib install hxcpp > /dev/null --quiet
-          .\"setup/windows.bat"
+          if not "${{ steps.cache-haxelib.outputs.cache-hit }}"=="true" (
+            haxelib install hxcpp > /dev/null --quiet
+            call .\"setup/windows.bat"
+          )
         shell: cmd
       - name: Skip SScript setup mode
         run: echo 'oy9:showMacroty8:loopCosti25y10:includeAllfg' >> %USERPROFILE%/settings.cocoa
@@ -78,23 +86,33 @@ jobs:
         with:
           name: windowsBuild
           path: export/release/windows/bin
+
   buildMac:
     runs-on: macos-15
-
     steps:
-      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v4.1.7
 
       - uses: krdlab/setup-haxe@master
         with:
           haxe-version: 4.3.4
-      # Runs a set of commands using the runners shell
+
+      - name: Cache haxelib
+        id: cache-haxelib
+        uses: actions/cache@v4
+        with:
+          path: ~/haxelib
+          key: haxelib-mac-${{ hashFiles('setup/**', 'Project.xml') }}
+          restore-keys: |
+            haxelib-mac-
+
       - name: Install Haxelib
         run: |
           haxelib setup ~/haxelib
-          haxelib install hxcpp > /dev/null --quiet
-          chmod +x ./setup/unix.sh
-          sh ./setup/unix.sh
+          if [ "${{ steps.cache-haxelib.outputs.cache-hit }}" != "true" ]; then
+            haxelib install hxcpp > /dev/null --quiet
+            chmod +x ./setup/unix.sh
+            sh ./setup/unix.sh
+          fi
       - name: Skip SScript setup mode
         run: echo 'oy9:showMacroty8:loopCosti25y10:includeAllfg' >> ~/settings.cocoa
       - name: Create Version Tag
